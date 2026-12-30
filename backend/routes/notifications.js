@@ -39,10 +39,15 @@ router.get('/dashboard', requireAuth, async (req, res) => {
 
     if (groups.length === 0) {
       return res.status(200).json({
+        totalExpenses: 0,
+        totalExpensesCount: 0,
         summary: {
           total_groups: 0,
           total_you_owe: 0,
           total_owed_to_you: 0,
+          totalExpenses: 0,
+          total_expenses: 0,
+          total_expenses_count: 0,
           net_balance: 0,
           pending_verifications_count: 0,
           unread_notifications_count: unreadNotificationsCount,
@@ -139,6 +144,7 @@ router.get('/dashboard', requireAuth, async (req, res) => {
 
     let totalYouOweCents = 0;
     let totalOwedToYouCents = 0;
+    let totalAllExpensesCents = 0;
 
     const groupSummaries = groups.map((group) => {
       const groupId = Number(group.id);
@@ -170,6 +176,7 @@ router.get('/dashboard', requireAuth, async (req, res) => {
         (acc, item) => acc + toCents(item.total_amount),
         0
       );
+      totalAllExpensesCents += totalExpensesCents;
 
       return {
         id: group.id,
@@ -187,11 +194,19 @@ router.get('/dashboard', requireAuth, async (req, res) => {
       };
     });
 
+    const totalExpenses = fromCents(totalAllExpensesCents);
+    const totalExpensesCount = expensesResult.rows.length;
+
     return res.status(200).json({
+      totalExpenses,
+      totalExpensesCount,
       summary: {
         total_groups: groups.length,
         total_you_owe: fromCents(totalYouOweCents),
         total_owed_to_you: fromCents(totalOwedToYouCents),
+        totalExpenses,
+        total_expenses: totalExpenses,
+        total_expenses_count: totalExpensesCount,
         net_balance: fromCents(totalOwedToYouCents - totalYouOweCents),
         pending_verifications_count: pendingVerificationsResult.rows.length,
         unread_notifications_count: unreadNotificationsCount,
